@@ -48,7 +48,7 @@ def test_server_has_no_gpu_socket_worker_or_production_mount(workspace):
         {"type": "volume", "source": "data", "target": "/var/lib/gpustack"}
     ]
     assert service["ports"][0]["host_ip"] == "127.0.0.1"
-    assert "v2.2.3@sha256:" in service["image"]
+    assert "v2.3.1@sha256:" in service["image"]
     assert (
         server.escape_compose(rendered)["services"]["server"]["environment"][
             "GPUSTACK_BOOTSTRAP_PASSWORD"

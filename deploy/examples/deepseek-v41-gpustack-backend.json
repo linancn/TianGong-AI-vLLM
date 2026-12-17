@@ -1,6 +1,6 @@
 {
   "backend_name": "tiangong-deepseek-v41-custom",
-  "description": "DeepSeek V4.1 Flash 1017 NVFP4 with pinned Engram and SM120 support, TP8 and DSpark",
+  "description": "DeepSeek V4.1 Flash 1214 and 1017 NVFP4 with pinned Engram and SM120 support, TP8 and DSpark",
   "health_check_path": "/health",
   "default_version": "vllm033-sm120-r2",
   "version_configs": {

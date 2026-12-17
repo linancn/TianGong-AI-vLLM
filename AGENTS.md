@@ -32,7 +32,7 @@
 ## GPUStack 控制面
 
 - `deploy/gpustack/worker.sh`独立管理CDI worker，私有注册配置在`.secrets/gpustack-worker/worker.env`；只在已分配的托管GPU上验收，不自动接管旧容器。说明见docs/gpustack-workers.md；Snap/NVIDIA runtime主机需单独适配，不套用CDI模板。
-- `deploy/gpustack/manage.sh` / `scripts/manage_gpustack.py` 独立管理正式控制面，版本和镜像摘要固定在 `deploy/gpustack/release.json`。私有配置位于 `deployments/gpustack/server.json`，不加入原生模型的 all 范围。控制面默认只监听回环，不挂载 Docker socket、不分配 GPU，显式禁用内嵌 worker。
+- `deploy/gpustack/manage.sh` / `scripts/manage_gpustack.py` 独立管理正式控制面，v2.3.1 版本和镜像摘要固定在 `deploy/gpustack/release.json`。私有配置位于 `deployments/gpustack/server.json`，不加入原生模型的 all 范围。控制面默认只监听回环，不挂载 Docker socket、不分配 GPU，显式禁用内嵌 worker。
 - Ubuntu 控制机可选 `deploy/gpustack/install-docker-ubuntu.sh`，默认 --check 只读；--install 由原主机 sudo 执行，保留 daemon 配置并设置 ip-forward-no-drop，已有 Docker 时不自动改宿主网络。此操作独立于模型部署与 GPUStack 启动。
 - 先接入现有模型 Provider 验证路由，再通过 UI 注册 worker 和独立正式 deployment。代理旧入口不等于接管生命周期；同一实例只能由原生部署器或 GPUStack 之一管理，不自动转换或接管生产容器。
 - init 不覆盖已有配置；bootstrap 与 API key 留在 `.secrets/gpustack/` 且权限为 600。config 静默校验；start/restart 不拉取或构建；stop 保留数据。check 仅验证认证模型列表，不能代替推理、分流和故障恢复验收。操作与边界见 docs/gpustack.md，配置检查另执行 `bash deploy/gpustack/manage.sh config`。
@@ -46,7 +46,7 @@
 
 - LCA 的 GPUStack 网关兼容镜像为 st5.3.0-r2：接受有界 chunked JSON 与通过 `--served-model-name` 显式指定的单个内部 deployment 别名，仍返回发布模型 ID。保留原模型 ID、字段白名单、请求上限和来源限制；不得接受任意模型名或同时带 Content-Length/Transfer-Encoding 的请求。数值模型与固定依赖不变，回退 r1 前须确认网关请求合同兼容。
 
-- DeepSeek-V4.1-Flash-1017-NVFP4：固定 ModelScope 清单与 vLLM 0.33.0 MXFP4 Engram 回移补丁，见 docs/deepseek-v41.md。GPUStack 单节点八卡单副本，优先保留 1,048,576 token 上下文；不能用健康检查或短输入证明满长容量。真实验收脚本为 scripts/check_deepseek_v41.py，覆盖文本、工具、图片、reasoning、SSE、长上下文召回和明确标注缓存条件的吞吐。SM120 不套用 SM100 MegaMoE 参数，不开启已暂停的 PCIe IPC 实验。
+- DeepSeek-V4.1-Flash-1214 与回退用 1017-NVFP4 各自固定 ModelScope 清单与 vLLM 0.33.0 MXFP4 Engram 回移补丁，见 docs/deepseek-v41.md。GPUStack 单节点八卡单副本，优先保留 1,048,576 token 上下文；不能用健康检查或短输入证明满长容量。真实验收脚本为 scripts/check_deepseek_v41.py，覆盖文本、工具、图片、reasoning、SSE、长上下文召回和明确标注缓存条件的吞吐。SM120 不套用 SM100 MegaMoE 参数，不开启已暂停的 PCIe IPC 实验。
 
 - H3 NVFP4：见 docs/h3.md；固定 FastH3 Omni NVFP4 QAD 和原版视频/音频 VAE 清单，ModelScope 镜像仍按原 HF 散列验证。已通过 SM120 单卡、GPUStack 鉴权路由的 5 秒 480P/768P 音视频验收；默认 36 层解码器、逐层卸载、运行并发 1。快速解码器、长视频与压力测试尚未验收。专用脚本与固定依赖镜像位于 scripts/download_hf_snapshot.py、scripts/check_h3.py、deploy/h3，GPUStack 模板位于 deploy/examples/h3-gpustack-*.json，不加入原生 all；不能把 Ref2VA 描述成无需参考的纯文生视频。
 

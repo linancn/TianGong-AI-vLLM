@@ -57,6 +57,6 @@ check 只认证读取模型列表，不证明推理、分流或恢复。发布�
 
 ## 上游依据
 
-- [固定版本发行说明](https://github.com/gpustack/gpustack/releases/tag/v2.2.3)
-- [Docker 安装](https://github.com/gpustack/gpustack/blob/v2.2.3/docs/installation/installation.md)
-- [模型路由](https://github.com/gpustack/gpustack/blob/v2.2.3/docs/user-guide/model-route-management.md)
+- [固定版本发行说明](https://github.com/gpustack/gpustack/releases/tag/v2.3.1)
+- [Docker 安装](https://github.com/gpustack/gpustack/blob/v2.3.1/docs/installation/installation.md)
+- [模型路由](https://github.com/gpustack/gpustack/blob/v2.3.1/docs/user-guide/model-route-management.md)

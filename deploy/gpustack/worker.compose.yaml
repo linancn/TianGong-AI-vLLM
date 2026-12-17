@@ -1,7 +1,7 @@
 name: tiangong-gpustack-worker
 services:
   worker:
-    image: ${GPUSTACK_WORKER_IMAGE:-gpustack/gpustack:v2.2.3@sha256:55ecc762950a32641b6a4d96195c0662ef72998eaeeda31bba0e8e218d41afef}
+    image: ${GPUSTACK_WORKER_IMAGE:-gpustack/gpustack:v2.3.1@sha256:2573799fd23f9973838323e93ca0c23b41ea29b8fd8a28bdb1f12ba93c5d0f6a}
     container_name: tiangong-gpustack-worker
     restart: unless-stopped
     privileged: true

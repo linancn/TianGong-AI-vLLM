@@ -29,7 +29,7 @@ bash deploy/gpustack/worker.sh status
 
 控制面与worker使用同一镜像。如果管理机已有固定版本，优先从管理机`docker image save`，经已校验主机密钥的SSH传到worker执行`docker image load`，然后比较两端实际image ID及固定摘要引用。离线导入成功后跳过pull，直接config/start；不要为同一镜像重复访问公网下载。
 
-镜像固定v2.2.3及摘要。start不拉取、不构建、不重建已有worker；配置变化使用restart。stop保留持久卷。错误详情只留私有目录，不能打印完整错误日志或Docker inspect。先确认10150、10151与推理端口范围无冲突、控制面和worker双向可达，再确认UI中Ready及GPU型号/数量。
+镜像固定v2.3.1及摘要。start不拉取、不构建、不重建已有worker；配置变化使用restart。stop保留持久卷。错误详情只留私有目录，不能打印完整错误日志或Docker inspect。先确认10150、10151与推理端口范围无冲突、控制面和worker双向可达，再确认UI中Ready及GPU型号/数量。
 
 ## 模型托管
 
