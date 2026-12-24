@@ -41,6 +41,8 @@ Qwen 保留固定镜像、262144 上下文、TP4 + EP、GPU PLE、FlashInfer 自
 
 ## 验收与维护
 
+[前缀感知路由影子实验](gpustack-prefix-shadow.md)在独立容器内回放合成多轮请求，使用固定版本网关的原生分流插件。实验不随控制面启动，不接入生产请求。
+
 ```bash
 bash deploy/gpustack/manage.sh check --model nemotron-embed
 ```
