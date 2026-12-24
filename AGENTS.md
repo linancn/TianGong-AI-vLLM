@@ -31,7 +31,7 @@
 
 ## GPUStack 控制面
 
-- `deploy/gpustack/prefix-shadow/` 为独立 Go/Wasm 影子实验，见 [隔离验证](docs/gpustack-prefix-shadow.md)。修改后运行 `bash deploy/gpustack/prefix-shadow/run.sh --check` 和隔离 `--replay`。只使用合成请求和数字负载，禁止把回放用的 `replay-only.wasm` 接到业务网关。当前影子插件只读候选与选中目标，不写入分流评分。
+- `deploy/gpustack/prefix-shadow/` 为独立 Go/Wasm 影子实验，见 [隔离验证](docs/gpustack-prefix-shadow.md)。修改后运行 `bash deploy/gpustack/prefix-shadow/run.sh --check` 和隔离 `--replay`。涉及跨 worker 共享或并发性能时加跑断网 `--stress`。只使用合成请求和数字负载，禁止把回放用的 `replay-only.wasm` 接到业务网关。影子插件只读候选与选中目标，不写入分流评分。
 
 - `deploy/gpustack/worker.sh`独立管理CDI worker，私有注册配置在`.secrets/gpustack-worker/worker.env`；只在已分配的托管GPU上验收，不自动接管旧容器。说明见docs/gpustack-workers.md；Snap/NVIDIA runtime主机需单独适配，不套用CDI模板。
 - `deploy/gpustack/manage.sh` / `scripts/manage_gpustack.py` 独立管理正式控制面，v2.3.1 版本和镜像摘要固定在 `deploy/gpustack/release.json`。私有配置位于 `deployments/gpustack/server.json`，不加入原生模型的 all 范围。控制面默认只监听回环，不挂载 Docker socket、不分配 GPU，显式禁用内嵌 worker。

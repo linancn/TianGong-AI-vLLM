@@ -6,8 +6,8 @@ export GOWORK=off
 src=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$src/../../.." && pwd)
 out="$root/output/prefix-shadow"
-if [[ $# != 1 || ($1 != --check && $1 != --replay) ]]; then
-  echo "usage: bash run.sh --check | --replay" >&2
+if [[ $# != 1 || ($1 != --check && $1 != --replay && $1 != --stress) ]]; then
+  echo "usage: bash run.sh --check | --replay | --stress" >&2
   exit 2
 fi
 cd "$src"
@@ -17,15 +17,21 @@ go vet ./...
 go test -count=1 ./...
 GOOS=wasip1 GOARCH=wasm go build -mod=readonly -trimpath -buildmode=c-shared -o "$out/shadow.wasm" .
 if [[ $1 == --check ]]; then exit 0; fi
-GOOS=wasip1 GOARCH=wasm go build -mod=readonly -trimpath -buildmode=c-shared -o "$out/replay-only.wasm" ./internal/replayload
+if [[ $1 == --stress ]]; then
+  driver=stress.py
+  # Each mock keeps a thread per upstream HTTP/1 connection, including idle pools.
+  args=(--cpus 3 --memory=3g --pids-limit 448 -v "$src/stress.py:/lab/stress.py:ro")
+else
+  driver=replay.py
+  test -s "$out/loads.json" || { echo "Missing output/prefix-shadow/loads.json" >&2; exit 1; }
+  GOOS=wasip1 GOARCH=wasm go build -mod=readonly -trimpath -buildmode=c-shared -o "$out/replay-only.wasm" ./internal/replayload
+  args=(--cpus 1.5 --memory=1g --pids-limit 64 -v "$out/loads.json:/lab/loads.json:ro" -v "$out/replay-only.wasm:/lab/replay-only.wasm:ro")
+fi
 cd "$root"
-test -s "$out/loads.json" || { echo "Missing output/prefix-shadow/loads.json" >&2; exit 1; }
 image=$(python3 -c 'import json;print(json.load(open("deploy/gpustack/release.json"))["image"])')
 docker run --pull never --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
-  --cpus 1.5 --memory=1g --pids-limit 64 --tmpfs /tmp:rw,nosuid,nodev,noexec,size=32m \
+  "${args[@]}" --tmpfs /tmp:rw,nosuid,nodev,noexec,size=32m \
   --user "$(id -u):$(id -g)" \
   -v "$src/replay.py:/lab/replay.py:ro" \
-  -v "$out/loads.json:/lab/loads.json:ro" \
   -v "$out/shadow.wasm:/lab/shadow.wasm:ro" \
-  -v "$out/replay-only.wasm:/lab/replay-only.wasm:ro" \
-  --entrypoint python "$image" -B -u /lab/replay.py
+  --entrypoint python "$image" -B -u "/lab/$driver"

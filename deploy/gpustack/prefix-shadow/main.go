@@ -25,6 +25,7 @@ type plugin struct {
 	Config struct {
 		Route        string
 		Gap, Ceiling int
+		Shared       bool
 	}
 	index   cache
 	key     [32]byte
@@ -40,8 +41,15 @@ func (p *plugin) OnPluginStart(int) types.OnPluginStartStatus {
 	rand.Read(p.key[:])
 	p.index = cache{capacity: maxEntries}
 	p.counts = map[string]pw.MetricCounter{}
-	for _, k := range strings.Fields("seen skip session unsupported oversize cold shared agree disagree spill learned failed unavailable") {
+	for _, k := range strings.Fields("seen skip session unsupported oversize cold shared agree disagree spill learned failed unavailable index_error cas_retry") {
 		p.counts[k] = pw.DefineCounterMetric("tg_prefix_shadow_" + k)
+	}
+	if p.Config.Shared {
+		idx := &sharedIndex{get: pw.GetSharedData, set: pw.SetSharedData, retry: func() { p.counts["cas_retry"].Increment(1) }}
+		if !idx.init(&p.key) {
+			return types.OnPluginStartStatusFailed
+		}
+		p.index.shared = idx
 	}
 	return types.OnPluginStartStatusOK
 }
@@ -202,6 +210,9 @@ func (s *stream) OnHttpStreamDone() {
 		s.inc("failed")
 		return
 	}
-	s.index.learn(s.last, s.actual, time.Now())
+	if !s.index.learn(s.last, s.actual, time.Now()) {
+		s.inc("index_error")
+		return
+	}
 	s.inc("learned")
 }

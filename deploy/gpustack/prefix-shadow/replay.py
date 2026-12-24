@@ -52,7 +52,7 @@ def addr(port):
     return {"socket_address": {"address": "127.0.0.1", "port_value": port}}
 
 
-def bootstrap(rows, shadow):
+def bootstrap(rows, shadow, shared=False):
     candidates = [
         {"cluster": name, "targetId": str(i + 1), "kind": "instance"}
         for i, name in enumerate(NAMES)
@@ -64,7 +64,6 @@ def bootstrap(rows, shadow):
             "gpustack-lb",
             {"mode": "context", "candidates": candidates, "modelMappers": mappers},
         ),
-        wasm("fixture", "/lab/replay-only.wasm", rows),
         wasm(
             "session",
             "gpustack-lb-session-affinity",
@@ -73,9 +72,15 @@ def bootstrap(rows, shadow):
         wasm("load", "gpustack-lb-least-load", {"enabled": True, "weight": 1.5}),
         wasm("finisher", "gpustack-lb", {"mode": "finisher"}),
     ]
+    if rows is not None:
+        filters.insert(1, wasm("fixture", "/lab/replay-only.wasm", rows))
     if shadow:
         filters.append(
-            wasm("shadow", "/lab/shadow.wasm", {"route": ROUTE, "gap": 3, "ceiling": 14})
+            wasm(
+                "shadow",
+                "/lab/shadow.wasm",
+                {"route": ROUTE, "gap": 3, "ceiling": 14, "shared": shared},
+            )
         )
     filters.append(
         {

@@ -9,6 +9,7 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"hash"
+	"slices"
 	"time"
 
 	"github.com/gpustack/gpustack-higress-plugins/extensions/gpustack-lb/wire"
@@ -161,6 +162,7 @@ type entry struct {
 }
 
 type cache struct {
+	shared   *sharedIndex
 	byPrefix map[digest]map[string]*list.Element
 	age      list.List
 	capacity int
@@ -182,7 +184,10 @@ func (c *cache) expire(now time.Time, limit int) {
 	}
 }
 
-func (c *cache) learn(d digest, owner string, now time.Time) {
+func (c *cache) learn(d digest, owner string, now time.Time) bool {
+	if c.shared != nil {
+		return c.shared.learn(d, owner, now)
+	}
 	if c.byPrefix == nil {
 		c.byPrefix = make(map[digest]map[string]*list.Element)
 	}
@@ -197,6 +202,18 @@ func (c *cache) learn(d digest, owner string, now time.Time) {
 		c.byPrefix[d][owner] = c.age.PushBack(v)
 	}
 	c.expire(now, c.capacity)
+	return true
+}
+
+func (c *cache) owners(d digest, now time.Time) ([]string, bool) {
+	if c.shared != nil {
+		return c.shared.owners(d, now)
+	}
+	var keys []string
+	for k := range c.byPrefix[d] {
+		keys = append(keys, k)
+	}
+	return keys, true
 }
 
 type policy struct {
@@ -221,8 +238,12 @@ func (c *cache) recommend(marks []digest, candidates []wire.Candidate, p policy,
 		minLoad = min(minLoad, x.Inflight)
 		sum += 1 / (1 + float64(x.Inflight) + x.Penalty)
 	}
-	for i := len(marks) - 1; i >= 0; i-- {
-		owners := c.byPrefix[marks[i]]
+	// Limit cross-VM host calls even on long histories with no matching turns.
+	for i := len(marks) - 1; i >= max(0, len(marks)-16); i-- {
+		owners, ok := c.owners(marks[i], now)
+		if !ok {
+			return "", "index_error"
+		}
 		if len(owners) == 0 {
 			continue
 		}
@@ -233,7 +254,7 @@ func (c *cache) recommend(marks []digest, candidates []wire.Candidate, p policy,
 		bestLoad := int64(1 << 62)
 		matched := false
 		for _, x := range candidates {
-			if owners[x.Key()] == nil {
+			if !slices.Contains(owners, x.Key()) {
 				continue
 			}
 			matched = true
