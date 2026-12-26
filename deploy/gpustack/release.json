@@ -1,5 +1,5 @@
 {
-  "version": "v2.3.1",
-  "image": "gpustack/gpustack:v2.3.1@sha256:2573799fd23f9973838323e93ca0c23b41ea29b8fd8a28bdb1f12ba93c5d0f6a",
-  "release_url": "https://github.com/gpustack/gpustack/releases/tag/v2.3.1"
+  "version": "v2.3.2",
+  "image": "gpustack/gpustack:v2.3.2@sha256:92d3d8b3c096e8480601679601845cf99a07860dccd7efc81dfc5b28f19c4795",
+  "release_url": "https://github.com/gpustack/gpustack/releases/tag/v2.3.2"
 }

@@ -34,7 +34,7 @@
 - `deploy/gpustack/prefix-shadow/` 为独立 Go/Wasm 影子实验，见 [隔离验证](docs/gpustack-prefix-shadow.md)。修改后运行 `bash deploy/gpustack/prefix-shadow/run.sh --check` 和隔离 `--replay`。涉及跨 worker 共享或并发性能时加跑断网 `--stress`。只使用合成请求和数字负载，禁止把回放用的 `replay-only.wasm` 接到业务网关。影子插件只读候选与选中目标，不写入分流评分。
 
 - `deploy/gpustack/worker.sh`独立管理CDI worker，私有注册配置在`.secrets/gpustack-worker/worker.env`；只在已分配的托管GPU上验收，不自动接管旧容器。说明见docs/gpustack-workers.md；Snap/NVIDIA runtime主机需单独适配，不套用CDI模板。
-- `deploy/gpustack/manage.sh` / `scripts/manage_gpustack.py` 独立管理正式控制面，v2.3.1 版本和镜像摘要固定在 `deploy/gpustack/release.json`。私有配置位于 `deployments/gpustack/server.json`，不加入原生模型的 all 范围。控制面默认只监听回环，不挂载 Docker socket、不分配 GPU，显式禁用内嵌 worker。
+- `deploy/gpustack/manage.sh` / `scripts/manage_gpustack.py` 独立管理正式控制面，v2.3.2 版本和镜像摘要固定在 `deploy/gpustack/release.json`。私有配置位于 `deployments/gpustack/server.json`，不加入原生模型的 all 范围。控制面默认只监听回环，不挂载 Docker socket、不分配 GPU，显式禁用内嵌 worker。
 - Ubuntu 控制机可选 `deploy/gpustack/install-docker-ubuntu.sh`，默认 --check 只读；--install 由原主机 sudo 执行，保留 daemon 配置并设置 ip-forward-no-drop，已有 Docker 时不自动改宿主网络。此操作独立于模型部署与 GPUStack 启动。
 - 先接入现有模型 Provider 验证路由，再通过 UI 注册 worker 和独立正式 deployment。代理旧入口不等于接管生命周期；同一实例只能由原生部署器或 GPUStack 之一管理，不自动转换或接管生产容器。
 - init 不覆盖已有配置；bootstrap 与 API key 留在 `.secrets/gpustack/` 且权限为 600。config 静默校验；start/restart 不拉取或构建；stop 保留数据。check 仅验证认证模型列表，不能代替推理、分流和故障恢复验收。操作与边界见 docs/gpustack.md，配置检查另执行 `bash deploy/gpustack/manage.sh config`。
